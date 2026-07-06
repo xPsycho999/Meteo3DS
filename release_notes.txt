@@ -1,1 +1,37 @@
-* Replaced the circular loading spinner with a 3x3 block 3DS-style animation.
+## Meteo3DS v1.1.0 — UI Overhaul & Hourly Precipitation
+
+### What's New
+
+**Hourly Graph Overhaul**
+- Full 24-hour temperature line-graph with precipitation bars
+- Shows actual precipitation amount in **mm** (e.g. `1.5mm`) fetched from Open-Meteo
+- Precipitation probability `%` shown below mm value when available
+- Labels appear every 3rd hour to prevent crowding
+
+**Dynamic Sun & Moon Arc**
+- The sun now travels along a realistic arc from sunrise to sunset
+- The moon tracks the complementary nighttime arc from sunset to next sunrise
+- Clouds, rain, and other weather elements remain centred — only the sun/moon moves
+- No more up/down hovering animations — everything is static and realistic
+
+**Animation Polish**
+- Tab switching: replaced the linear "slide across all tabs" with a clean **directional crossfade** — fixes the split-second flicker when switching tabs
+- Settings & Credits overlays: smooth slide-in replaces bouncy spring physics
+- No slide distance strong enough to feel harsh — all transitions are subtle
+
+**Dawn & Dusk Sky Palettes**
+- The sky gradient dynamically shifts to warm dawn/dusk colors around sunrise and sunset based on actual API data
+
+**Removed: UI Sounds**
+- Audio system (`audio.c`/`audio.h`) fully removed
+- Settings toggle for UI sounds removed
+- Smaller binary, no NDSP overhead
+
+### Fixes
+- Precipitation text no longer overlaps in the hourly graph
+- Sun/moon arc now works correctly at night
+- Tab transition no longer flickers when switching quickly
+
+### Downloads
+- `Meteo3DS.3dsx` — for use with the Homebrew Launcher
+- `Meteo3DS.cia` — installable via FBI (requires Custom Firmware)
