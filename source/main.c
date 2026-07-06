@@ -22,7 +22,7 @@
 #define CITY_Y0        36
 #define CITY_ROWH      24
 
-#define APP_VERSION    "1.0.1"
+#define APP_VERSION    "1.0.2"
 
 typedef enum { TAB_TODAY, TAB_HOURLY, TAB_DAILY, TAB_AIR, TAB_CITIES, TAB_COUNT } Tab;
 
