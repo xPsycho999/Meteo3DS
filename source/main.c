@@ -150,13 +150,26 @@ static u32 lerpColor(u32 a, u32 b, float t) {
 }
 
 static void drawSpinner(float cx, float cy, float r, float anim, u32 color) {
+	float bw = r * 0.55f;
+	float step = r * 0.75f;
+	int px[8] = {-1,  0,  1,  1,  1,  0, -1, -1};
+	int py[8] = {-1, -1, -1,  0,  1,  1,  1,  0};
+	float speed = anim * 0.15f;
+	
 	for (int i = 0; i < 8; i++) {
-		float a = anim * 0.12f - i * (3.14159265f / 4.0f);
-		float fade = 0.25f + 0.75f * (i / 7.0f);
+		float dist = fmodf(speed - i, 8.0f);
+		if (dist < 0.0f) dist += 8.0f;
+		float fade = 1.0f - (dist / 4.0f);
+		if (fade < 0.20f) fade = 0.20f;
 		u32 c = C2D_Color32((color & 0xFF), (color >> 8) & 0xFF, (color >> 16) & 0xFF,
 		                    (int)(0xFF * fade));
-		C2D_DrawCircleSolid(cx + cosf(a) * r, cy + sinf(a) * r, 0.0f, r * 0.18f, c);
+		C2D_DrawRectSolid(cx + px[i] * step - bw * 0.5f, cy + py[i] * step - bw * 0.5f, 0.0f, bw, bw, c);
 	}
+	float center_fade = 0.5f + 0.5f * sinf(anim * 0.1f);
+	if (center_fade < 0.20f) center_fade = 0.20f;
+	u32 cc = C2D_Color32((color & 0xFF), (color >> 8) & 0xFF, (color >> 16) & 0xFF,
+	                     (int)(0xFF * center_fade));
+	C2D_DrawRectSolid(cx - bw * 0.5f, cy - bw * 0.5f, 0.0f, bw, bw, cc);
 }
 
 static void fmtHM(long utc, long offset, char *out, size_t cap) {
