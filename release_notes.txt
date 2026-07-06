@@ -1,0 +1,1 @@
+* Replaced the circular loading spinner with a 3x3 block 3DS-style animation.

@@ -25,12 +25,29 @@ static WxFamily familyOf(int code) {
 	}
 }
 
-Theme themeFor(int code, int is_day) {
+Theme themeFor(int code, int is_day, long current_time, long sunrise, long sunset) {
 	Theme t;
 	t.textPrimary   = C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF);
 	t.textSecondary = C2D_Color32(0xD7, 0xE0, 0xEC, 0xFF);
 
 	WxFamily fam = familyOf(code);
+
+	long sr_diff = current_time - sunrise;
+	long ss_diff = current_time - sunset;
+	// Dawn: 30 mins before sunrise to 1 hour after. Dusk: 1 hour before sunset to 30 mins after.
+	bool is_dawn = (sunrise > 0) && (sr_diff >= -1800 && sr_diff <= 3600) && fam <= FAM_PARTLY;
+	bool is_dusk = (sunset > 0) && (ss_diff >= -3600 && ss_diff <= 1800) && fam <= FAM_PARTLY;
+
+	if (is_dawn) {
+		t.skyTop = C2D_Color32(0x5a, 0x6e, 0x9b, 0xFF);
+		t.skyBottom = C2D_Color32(0xd6, 0x8a, 0x5e, 0xFF);
+		return t;
+	}
+	if (is_dusk) {
+		t.skyTop = C2D_Color32(0x40, 0x4a, 0x77, 0xFF);
+		t.skyBottom = C2D_Color32(0xa0, 0x5a, 0x5e, 0xFF);
+		return t;
+	}
 
 	if (!is_day) {
 		// Night: deep blues, a touch darker for bad weather.
