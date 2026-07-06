@@ -23,3 +23,9 @@ tools/
 PLAN.md
 shots/
 NDH6SA~M
+
+# AI agent config (local only)
+.agents/
+
+# Release notes (used for gh release, not for repo)
+release_notes.txt
