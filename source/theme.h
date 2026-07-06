@@ -11,4 +11,4 @@ typedef struct {
 } Theme;
 
 // Pick a theme for a WMO weather code and day/night flag.
-Theme themeFor(int weather_code, int is_day);
+Theme themeFor(int code, int is_day, long current_time, long sunrise, long sunset);

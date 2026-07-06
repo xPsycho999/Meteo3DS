@@ -12,7 +12,7 @@ static void buildUrl(const City *c, char *url, size_t cap) {
 		"?latitude=%.4f&longitude=%.4f"
 		"&current=temperature_2m,apparent_temperature,relative_humidity_2m,"
 		"precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day,uv_index"
-		"&hourly=temperature_2m,precipitation_probability,weather_code"
+		"&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
 		"&daily=weather_code,temperature_2m_max,temperature_2m_min,"
 		"precipitation_probability_max,sunrise,sunset"
 		"&timezone=auto&timeformat=unixtime&forecast_days=7",
@@ -94,22 +94,25 @@ bool weatherFetch(const City *city, Forecast *out) {
 	// --- hourly (take 24 starting from the current hour) ---
 	const char *hr = strstr(body, "\"hourly\":");
 	if (hr) {
-		static double t[168], tmp[168], pp[168], wc[168];
-		int nt  = getArray(hr, "\"time\":", t, 168);
-		int ntm = getArray(hr, "\"temperature_2m\":", tmp, 168);
-		int npp = getArray(hr, "\"precipitation_probability\":", pp, 168);
-		int nwc = getArray(hr, "\"weather_code\":", wc, 168);
-		int cnt = nt;
-		if (ntm < cnt) cnt = ntm;
+		static double t[72], tmp[72], pp[72], pr[72], wc[72];
+		int nt = getArray(hr, "\"time\":", t, 72);
+		getArray(hr, "\"temperature_2m\":", tmp, 72);
+		int npp = getArray(hr, "\"precipitation_probability\":", pp, 72);
+		int npr = getArray(hr, "\"precipitation\":", pr, 72);
+		int nwc = getArray(hr, "\"weather_code\":", wc, 72);
 
 		int start = 0;
-		for (int i = 0; i < cnt; i++) {
-			if ((long)t[i] >= n->time - 1800) { start = i; break; }
-		}
+		while (start < nt && (long)t[start] < n->time) start++;
+		if (start > 0 && start == nt) start = nt - 1;
+
+		int cnt = start + 24;
+		if (cnt > nt) cnt = nt;
+
 		int k = 0;
 		for (int i = start; i < cnt && k < 24; i++, k++) {
 			out->hours[k].t           = (long)t[i];
 			out->hours[k].temp        = tmp[i];
+			out->hours[k].precip_mm   = (i < npr) ? pr[i] : 0.0;
 			out->hours[k].precip_prob = (i < npp) ? (int)lround(pp[i]) : 0;
 			out->hours[k].code        = (i < nwc) ? (int)lround(wc[i]) : 0;
 		}

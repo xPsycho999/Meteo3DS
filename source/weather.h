@@ -23,6 +23,7 @@ typedef struct {
 typedef struct {
 	long   t;           // unixtime (UTC)
 	double temp;        // °C
+	double precip_mm;   // mm
 	int    precip_prob; // %
 	int    code;        // WMO
 } HourWx;

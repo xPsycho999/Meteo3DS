@@ -88,27 +88,30 @@ static void drawCloud(float cx, float cy, float s, u32 col) {
 	C2D_DrawCircleSolid(cx - 0.05f * s, cy - 0.60f * s, 0.0f, 0.40f * s, hi);
 }
 
-static void drawRain(float cx, float cy, float s, float anim, bool heavy) {
+static void drawRain(float cx, float cy, float s, float anim, bool heavy, float wind) {
 	float top = cy + 0.85f * s;
 	int n = heavy ? 7 : 5;
 	float span = (heavy ? 1.8f : 1.5f) * s;
+	float windOffsetX = wind * 0.05f * s;
 	for (int i = 0; i < n; i++) {
 		float x = cx - 1.0f * s + i * (2.0f * s / (n - 1));
 		float speed = 0.045f + (i % 3) * 0.011f;       // varied fall speed
 		float ph = fmodf(anim * speed + i * 0.27f, 1.0f);
 		float y = top + ph * span;
-		C2D_DrawLine(x, y, COL_RAIN, x - 0.12f * s, y + 0.42f * s, COL_RAIN, 2.2f, 0.0f);
+		float currentWindOffset = ph * windOffsetX;
+		C2D_DrawLine(x + currentWindOffset, y, COL_RAIN, x - 0.12f * s + currentWindOffset + windOffsetX * 0.2f, y + 0.42f * s, COL_RAIN, 2.2f, 0.0f);
 	}
 }
 
-static void drawSnow(float cx, float cy, float s, float anim) {
+static void drawSnow(float cx, float cy, float s, float anim, float wind) {
 	float top = cy + 0.85f * s;
 	int n = 6;
+	float windOffsetX = wind * 0.06f * s;
 	for (int i = 0; i < n; i++) {
 		float speed = 0.022f + (i % 3) * 0.006f;
 		float ph = fmodf(anim * speed + i * 0.21f, 1.0f);
 		float sway = sinf(anim * 0.035f + i * 1.3f) * 0.22f * s;
-		float x = cx - 1.0f * s + i * (2.0f * s / (n - 1)) + sway;
+		float x = cx - 1.0f * s + i * (2.0f * s / (n - 1)) + sway + ph * windOffsetX;
 		float y = top + ph * 1.6f * s;
 		float rad = (0.10f + (i % 2) * 0.05f) * s;
 		C2D_DrawCircleSolid(x, y, 0.0f, rad, COL_SNOW);
@@ -134,7 +137,7 @@ static void drawBolt(float cx, float cy, float s) {
 	                 cx + 0.05f * s, t + 0.55f * s, COL_BOLT, 0.0f);
 }
 
-void iconDraw(int code, int is_day, float cx, float cy, float r, float anim) {
+void iconDraw(int code, int is_day, float cx, float cy, float sun_cx, float sun_cy, float r, float anim, float wind) {
 	WxFamily fam = familyOf(code);
 	float s = r * 0.46f;                                  // cloud lump unit
 	float drift = sinf(anim * 0.012f) * (r * 0.05f);     // gentle cloud sway
@@ -142,16 +145,22 @@ void iconDraw(int code, int is_day, float cx, float cy, float r, float anim) {
 	bool heavy = isHeavy(code);
 
 	switch (fam) {
-		case FAM_CLEAR:
-			if (is_day) drawSun(cx, cy, r * 0.62f, anim);
-			else        drawMoon(cx, cy, r);
+		case FAM_CLEAR: {
+			float sx = (sun_cx != 0.0f) ? sun_cx : cx;
+			float sy = (sun_cy != 0.0f) ? sun_cy : cy;
+			if (is_day) drawSun(sx, sy, r * 0.62f, anim);
+			else        drawMoon(sx, sy, r);
 			break;
+		}
 
-		case FAM_PARTLY:
-			if (is_day) drawSun(cx + 0.5f * r, cy - 0.45f * r, r * 0.42f, anim);
-			else        drawMoon(cx + 0.5f * r, cy - 0.45f * r, r * 0.7f);
+		case FAM_PARTLY: {
+			float sx = (sun_cx != 0.0f) ? sun_cx : (cx + 0.5f * r);
+			float sy = (sun_cy != 0.0f) ? sun_cy : (cy - 0.45f * r);
+			if (is_day) drawSun(sx, sy, r * 0.42f, anim);
+			else        drawMoon(sx, sy, r * 0.7f);
 			drawCloud(cd - 0.15f * r, cy + 0.2f * r, s * 0.95f, COL_CLOUD);
 			break;
+		}
 
 		case FAM_CLOUD:
 			drawCloud(cd, cy - 0.1f * r, s, COL_CLOUD_D);
@@ -165,18 +174,18 @@ void iconDraw(int code, int is_day, float cx, float cy, float r, float anim) {
 
 		case FAM_RAIN:
 			drawCloud(cd, cy - 0.25f * r, s, COL_CLOUD_D);
-			drawRain(cd, cy - 0.25f * r, s, anim, heavy);
+			drawRain(cd, cy - 0.25f * r, s, anim, heavy, wind);
 			break;
 
 		case FAM_SNOW:
 			drawCloud(cd, cy - 0.25f * r, s, COL_CLOUD);
-			drawSnow(cd, cy - 0.25f * r, s, anim);
+			drawSnow(cd, cy - 0.25f * r, s, anim, wind);
 			break;
 
 		case FAM_THUNDER:
 			drawCloud(cd, cy - 0.3f * r, s, COL_CLOUD_D);
 			drawBolt(cd, cy - 0.3f * r, s);
-			if (heavy) drawRain(cd + 0.6f * s, cy - 0.3f * r, s, anim, false);
+			if (heavy) drawRain(cd + 0.6f * s, cy - 0.3f * r, s, anim, false, wind);
 			break;
 	}
 }
