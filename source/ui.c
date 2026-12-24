@@ -265,7 +265,16 @@ static void tabHourly(const Forecast *fc, float x_off, float alpha) {
 	if (n <= 0) { drawTextAlpha(14 + x_off, 70, 0.5f, faint, alpha, "%s", tr("Keine Daten", "No data")); return; }
 
 	float x0 = 16 + x_off, colW = (SCREEN_BOT_W - 32) / (float)(n > 1 ? n - 1 : 1);
-	float baseY = 178, graphTop = 64, graphH = 88;
+	float baseY = 178, graphTop = 58, graphH = 94;
+
+	// Keep the curve above the rain labels: they sit on top of the bars.
+	for (int i = 0; i < n; i += 3) {
+		const HourWx *h = &fc->hours[i];
+		float labelH = (h->precip_mm > 0.0) ? 24.0f : (h->precip_prob >= 20) ? 12.0f : 0.0f;
+		if (labelH == 0.0f) continue;
+		float room = baseY - (h->precip_prob / 100.0f) * 46.0f - labelH - 6.0f - graphTop;
+		if (room < graphH) graphH = room;
+	}
 
 	double tmn = 1e9, tmx = -1e9;
 	for (int i = 0; i < n; i++) {
@@ -426,7 +435,7 @@ static void renderSettings(float offset_y) {
 
 	drawText(14, 130 + oy, 0.5f, accent, "%s", tr("Standort per IP hinzufügen", "Add location by IP"));
 
-	drawText(14, 155 + oy, 0.5f, accent, "%s", tr("Über / Credits", "About / Credits"));
+	drawText(14, 160 + oy, 0.5f, accent, "%s", tr("Über / Credits", "About / Credits"));
 }
 
 static void renderCredits(float offset_y) {
