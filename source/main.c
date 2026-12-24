@@ -25,6 +25,7 @@ C2D_TextBuf g_textBuf;
 Tab         g_tab = TAB_TODAY;
 bool        g_unitF = false;        // false = °C, true = °F
 bool        g_windMs = false;       // false = km/h, true = m/s
+bool        g_stale = false;        // shown forecast is old: the last fetch failed
 bool        g_settingsOpen = false;
 bool        g_creditsOpen  = false;   // Credits sub-screen (within settings)
 
@@ -179,11 +180,8 @@ int main(int argc, char **argv) {
 
 	Forecast fc;
 	memset(&fc, 0, sizeof(fc));
-	FILE *f = fopen("sdmc:/3ds/Meteo3DS/cache.bin", "rb");
-	if (f) {
-		fread(&fc, sizeof(Forecast), 1, f);
-		fclose(f);
-	}
+	City fcCity = g_cities[g_active];   // the city fc belongs to
+	cacheLoad(&fcCity, &fc);
 
 	g_workCity = g_cities[g_active];
 	g_job = JOB_FETCH;
@@ -266,26 +264,39 @@ int main(int argc, char **argv) {
 		// Consume worker results.
 		if (g_resultReady) {
 			g_resultReady = false;
-			fc = g_workFc;
 			g_inflight = false;
+			g_status[0] = '\0';
 			if (g_searchOk) {
 				g_searchOk = false;
 				cityAdd(&g_workCity);    // append + activate + persist
-			} else if (fc.now.ok) {
-				FILE *f = fopen("sdmc:/3ds/Meteo3DS/cache.bin", "wb");
-				if (f) {
-					fwrite(&fc, sizeof(Forecast), 1, f);
-					fclose(f);
+			}
+			// A full list rejects the found city; its forecast must not replace
+			// the one of the active city then.
+			if (citySame(&g_workCity, &g_cities[g_active])) {
+				if (g_workFc.now.ok) {
+					fc = g_workFc;
+					g_stale = false;
+					cacheSave(&g_workCity, &fc);
+				} else if (fc.now.ok && citySame(&fcCity, &g_workCity)) {
+					g_stale = true;      // keep showing the last good forecast
+				} else {
+					fc = g_workFc;       // nothing to fall back on: show the error
 				}
-				g_status[0] = '\0';
-			} else {
-				g_status[0] = '\0';
+				fcCity = g_workCity;
 			}
 		}
 		if (g_searchFailed) {
 			g_searchFailed = false;
 			g_inflight = false;
 			snprintf(g_status, sizeof(g_status), tr("\"%.40s\" nicht gefunden", "\"%.40s\" not found"), g_reqQuery);
+		}
+
+		// After a switch, never show the previous city's forecast under the new name.
+		if (!citySame(&fcCity, &g_cities[g_active])) {
+			memset(&fc, 0, sizeof(fc));
+			fcCity = g_cities[g_active];
+			g_stale = false;
+			cacheLoad(&fcCity, &fc);
 		}
 
 		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);

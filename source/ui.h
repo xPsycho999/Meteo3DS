@@ -24,6 +24,7 @@ extern C2D_TextBuf g_textBuf;
 extern Tab         g_tab;
 extern bool        g_unitF;
 extern bool        g_windMs;
+extern bool        g_stale;
 extern bool        g_settingsOpen;
 extern bool        g_creditsOpen;
 

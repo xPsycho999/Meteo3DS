@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <time.h>
 
 #include "ui.h"
 #include "theme.h"
@@ -92,6 +93,14 @@ void fmtHM(long utc, long offset, char *out, size_t cap) {
 	snprintf(out, cap, "%02ld:%02ld", h, m);
 }
 
+// Local date and time of a forecast, e.g. "24.12. 14:30" / "24 Dec 14:30".
+static void fmtStamp(long utc, long offset, char *out, size_t cap) {
+	time_t local = (time_t)(utc + offset);
+	struct tm tm;
+	gmtime_r(&local, &tm);
+	strftime(out, cap, tr("%d.%m. %H:%M", "%d %b %H:%M"), &tm);
+}
+
 const char *weekday(long utc, long offset) {
 	static const char *de[7] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
 	static const char *en[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
@@ -149,9 +158,13 @@ void renderTop(const Forecast *fc, float anim) {
 			C2D_Color32(0x2b, 0x2f, 0x3a, 0xFF), C2D_Color32(0x40, 0x45, 0x52, 0xFF));
 		drawText(16, 12, 0.8f, C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF), "%s", cityName);
 		drawWifi(372, 30, wifi, C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF), wifiOff);
+		if (!wx->err[0]) {   // no result yet
+			drawText(16, 110, 0.7f, C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF), "%s", tr("Lade Wetter...", "Loading weather..."));
+			return;
+		}
 		drawText(16, 110, 0.7f, C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF), "%s", tr("Fehler:", "Error:"));
 		drawText(16, 134, 0.6f, C2D_Color32(0xCF, 0xD6, 0xE0, 0xFF),
-			"%s", wx->err[0] ? wx->err : tr("Unbekannt", "Unknown"));
+			"%s", wx->err);
 		if (wifi == 0)
 			drawText(16, 164, 0.5f, C2D_Color32(0xFF, 0xC8, 0xC8, 0xFF), "%s", tr("Kein WLAN-Signal", "No WiFi signal"));
 		drawText(16, 200, 0.5f, C2D_Color32(0xCF, 0xD6, 0xE0, 0xFF), "%s", tr("X = erneut versuchen", "X = retry"));
@@ -200,6 +213,11 @@ void renderTop(const Forecast *fc, float anim) {
 	if (g_nCities > 1)
 		drawText(350, 14, 0.45f, th.textSecondary, "%d/%d", g_active + 1, g_nCities);
 	drawWifi(372, 30, wifi, th.textPrimary, wifiOff);
+	if (g_stale) {
+		char stamp[24];
+		fmtStamp(wx->time, fc->utc_offset, stamp, sizeof(stamp));
+		drawText(16, 34, 0.42f, th.textPrimary, tr("Abruf fehlgeschlagen - Stand %s", "Update failed - data from %s"), stamp);
+	}
 	
 	// Entrance animation for icon based on how long it's been active.
 	// Since we don't track state here, we'll just use a subtle hover.

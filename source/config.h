@@ -15,3 +15,13 @@ bool configLoad(City *arr, int maxN, int *count, int *active, bool *unitF, bool 
 
 // Save the city list + active index + unit/language prefs. Best-effort (creates dir).
 void configSave(const City *arr, int count, int active, bool unitF, bool windMs, Lang lang);
+
+// True when both entries are the same place. The config file rounds coordinates
+// to four decimals, so this compares with a small tolerance.
+bool citySame(const City *a, const City *b);
+
+// Last good forecast of one city, kept on the SD card for offline starts.
+// Loading fails when the file is missing, from another app version, or belongs
+// to another city.
+bool cacheLoad(const City *city, Forecast *out);
+void cacheSave(const City *city, const Forecast *fc);
