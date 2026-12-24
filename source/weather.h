@@ -44,8 +44,8 @@ typedef struct {
 	double lon;
 } City;
 
-// Air quality + pollen (Open-Meteo air-quality API). Pollen values are -1 when
-// unavailable (out of season / not reported).
+// Air quality + pollen (Open-Meteo air-quality API). PM and pollen values are -1
+// when the API reports none (pollen exists for Europe only).
 typedef struct {
 	int    eu_aqi;     // European AQI (-1 if unknown)
 	double pm25, pm10; // µg/m³

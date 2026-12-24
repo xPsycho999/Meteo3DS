@@ -20,10 +20,15 @@ static void buildUrl(const City *c, char *url, size_t cap) {
 }
 
 // Read the number after "key": (key includes quotes + colon), searching from `from`.
+// Returns false and leaves *out alone when the key is missing or its value is null.
 static bool getNum(const char *from, const char *key, double *out) {
 	const char *p = strstr(from, key);
 	if (!p) return false;
-	*out = strtod(p + strlen(key), NULL);
+	p += strlen(key);
+	char *end;
+	double v = strtod(p, &end);
+	if (end == p) return false;     // "null": the API has no value here
+	*out = v;
 	return true;
 }
 
@@ -151,6 +156,7 @@ bool weatherFetch(const City *city, Forecast *out) {
 bool airFetch(const City *city, AirWx *out) {
 	memset(out, 0, sizeof(*out));
 	out->eu_aqi = -1;
+	out->pm25 = out->pm10 = -1.0;
 	out->grass = out->birch = out->alder = out->mugwort = -1.0;
 
 	char url[512];

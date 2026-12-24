@@ -331,6 +331,11 @@ static u32 aqiColor(int aqi) {
 	return C2D_Color32(0xa0, 0x3c, 0x8c, 0xFF);
 }
 
+static void drawPm(float x, float y, u32 color, float alpha, double v) {
+	if (v < 0) drawTextAlpha(x, y, 0.5f, color, alpha, "%s", tr("k. A.", "n/a"));
+	else       drawTextAlpha(x, y, 0.5f, color, alpha, "%.1f", v);
+}
+
 static void tabAir(const Forecast *fc, float x_off, float alpha) {
 	const u32 white = applyAlpha(C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF), alpha);
 	const u32 faint = applyAlpha(C2D_Color32(0xB8, 0xC4, 0xD4, 0xFF), alpha);
@@ -342,13 +347,13 @@ static void tabAir(const Forecast *fc, float x_off, float alpha) {
 	drawTextAlpha(14 + x_off, 48, 0.55f, faint, alpha, "EU AQI");
 	u32 qc = applyAlpha(aqiColor(a->eu_aqi), alpha);
 	C2D_DrawRectSolid(100 + x_off, 46, 0.0f, 60, 24, qc);
-	drawTextAlpha(110 + x_off, 48, 0.55f, white, alpha, "%d", a->eu_aqi);
+	if (a->eu_aqi >= 0) drawTextAlpha(110 + x_off, 48, 0.55f, white, alpha, "%d", a->eu_aqi);
 	drawTextAlpha(170 + x_off, 48, 0.55f, white, alpha, "%s", aqiLabel(a->eu_aqi));
 
 	drawTextAlpha(14 + x_off, 80, 0.5f, faint, alpha, "PM2.5");
-	drawTextAlpha(100 + x_off, 80, 0.5f, white, alpha, "%.1f", a->pm25);
+	drawPm(100 + x_off, 80, white, alpha, a->pm25);
 	drawTextAlpha(14 + x_off, 100, 0.5f, faint, alpha, "PM10");
-	drawTextAlpha(100 + x_off, 100, 0.5f, white, alpha, "%.1f", a->pm10);
+	drawPm(100 + x_off, 100, white, alpha, a->pm10);
 
 	drawTextAlpha(14 + x_off, 132, 0.55f, faint, alpha, "%s", tr("Pollen", "Pollen"));
 	drawTextAlpha(14 + x_off, 152,  0.46f, faint, alpha, "%s", tr("Gräser", "Grass"));
